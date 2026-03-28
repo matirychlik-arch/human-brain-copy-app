@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #2a2a2a;
+    --accent: #c8ff00;
+    --accent2: #ff6b35;
+    --text: #e8e8e8;
+    --muted: #666;
+    --danger: #ff3b3b;
+    --good: #00e5a0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  .noise {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    opacity: 0.4;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 32px 24px; }
+
+  header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 48px; padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; letter-spacing: 0.3em; color: var(--muted);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 42px); font-weight: 800; line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  h1 span { color: var(--accent); }
+
+  .badge {
+    background: var(--accent); color: #000; font-family: 'Space Mono', monospace;
+    font-size: 9px; letter-spacing: 0.2em; padding: 4px 10px; font-weight: 700;
+    margin-top: 12px; display: inline-block;
+  }
+
+  section { margin-bottom: 32px; }
+
+  .section-label {
+    font-family: 'Space Mono', monospace; font-size: 10px;
+    letter-spacing: 0.3em; color: var(--accent); text-transform: uppercase;
+    margin-bottom: 16px; display: flex; align-items: center; gap: 12px;
+  }
+  .section-label::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 1px dashed var(--border); background: var(--surface);
+    padding: 40px 24px; text-align: center; cursor: pointer;
+    transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  .upload-zone:hover { border-color: var(--accent); background: #111a00; }
+  .upload-zone.has-content { border-style: solid; border-color: var(--accent); }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  .upload-icon { font-size: 32px; margin-bottom: 12px; }
+  .upload-text { font-size: 14px; color: var(--muted); }
+  .upload-text strong { color: var(--text); display: block; margin-bottom: 4px; }
+  .preview-img { max-width: 100%; max-height: 200px; object-fit: contain; margin-top: 12px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 2px; margin-bottom: 16px; }
+  .tab {
+    padding: 8px 16px; background: var(--surface); border: 1px solid var(--border);
+    font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 0.1em;
+    cursor: pointer; color: var(--muted); transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text); border-color: #444; }
+  .tab.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+
+  /* Textarea */
+  textarea {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: 'Space Mono', monospace; font-size: 13px;
+    padding: 16px; resize: vertical; min-height: 100px;
+    line-height: 1.6; outline: none; transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted); }
+
+  /* Persona grid */
+  .persona-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+  .persona-card {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 14px 16px; cursor: pointer; transition: all 0.15s; position: relative;
+  }
+  .persona-card:hover { border-color: #444; }
+  .persona-card.selected { border-color: var(--accent); background: #111a00; }
+  .persona-card.selected::after {
+    content: '✓'; position: absolute; top: 10px; right: 12px;
+    color: var(--accent); font-family: 'Space Mono', monospace; font-size: 12px;
+  }
+  .persona-emoji { font-size: 22px; margin-bottom: 8px; }
+  .persona-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .persona-desc { font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace; line-height: 1.5; }
+
+  /* Format selector */
+  .format-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+  .format-btn {
+    padding: 8px 16px; background: var(--surface); border: 1px solid var(--border);
+    font-family: 'Space Mono', monospace; font-size: 11px; cursor: pointer;
+    color: var(--muted); transition: all 0.15s;
+  }
+  .format-btn:hover { color: var(--text); }
+  .format-btn.active { border-color: var(--accent2); color: var(--accent2); background: #1a0d00; }
+
+  /* Analyze button */
+  .analyze-btn {
+    width: 100%; padding: 18px; background: var(--accent); border: none;
+    font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800;
+    letter-spacing: 0.05em; cursor: pointer; color: #000;
+    transition: all 0.15s; margin-top: 8px;
+  }
+  .analyze-btn:hover { background: #d4ff1a; transform: translateY(-1px); }
+  .analyze-btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; }
+
+  /* Loading */
+  .loading {
+    display: none; text-align: center; padding: 48px 24px;
+    font-family: 'Space Mono', monospace; font-size: 13px; color: var(--muted);
+  }
+  .loading.visible { display: block; }
+  .loading-bar {
+    width: 100%; height: 2px; background: var(--border); margin: 16px auto;
+    position: relative; overflow: hidden;
+  }
+  .loading-bar::after {
+    content: ''; position: absolute; top: 0; left: -100%;
+    width: 100%; height: 100%; background: var(--accent);
+    animation: slide 1.2s ease-in-out infinite;
+  }
+  @keyframes slide { to { left: 100%; } }
+
+  /* Results */
+  .results { display: none; }
+  .results.visible { display: block; animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  .score-row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 24px;
+  }
+  .score-card {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 20px 16px; text-align: center;
+  }
+  .score-num {
+    font-size: 40px; font-weight: 800; line-height: 1;
+    margin-bottom: 6px; font-family: 'Space Mono', monospace;
+  }
+  .score-label { font-size: 10px; color: var(--muted); letter-spacing: 0.2em; text-transform: uppercase; font-family: 'Space Mono', monospace; }
+
+  .persona-result { margin-bottom: 16px; }
+  .persona-result-header {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+    padding: 12px 16px; background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+  }
+  .persona-result-score {
+    font-family: 'Space Mono', monospace; font-size: 20px; font-weight: 700;
+    color: var(--accent); margin-left: auto;
+  }
+
+  .analysis-block {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 20px; margin-bottom: 12px;
+  }
+  .analysis-title {
+    font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.25em;
+    color: var(--accent2); text-transform: uppercase; margin-bottom: 12px;
+  }
+  .analysis-text { font-size: 14px; line-height: 1.75; color: #ccc; }
+  .analysis-text strong { color: var(--text); }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .tag {
+    font-family: 'Space Mono', monospace; font-size: 10px; padding: 4px 10px;
+    border: 1px solid; letter-spacing: 0.1em;
+  }
+  .tag.good { border-color: var(--good); color: var(--good); }
+  .tag.bad { border-color: var(--danger); color: var(--danger); }
+  .tag.neutral { border-color: var(--muted); color: var(--muted); }
+
+  .verdict-block {
+    border: 1px solid var(--accent); padding: 24px;
+    background: linear-gradient(135deg, #111a00 0%, #0a0a0a 100%);
+    margin-bottom: 24px;
+  }
+  .verdict-title { color: var(--accent); font-size: 11px; letter-spacing: 0.3em; font-family: 'Space Mono', monospace; margin-bottom: 12px; }
+  .verdict-text { font-size: 16px; line-height: 1.7; font-weight: 600; }
+
+  .reset-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--muted); font-family: 'Space Mono', monospace; font-size: 11px;
+    padding: 12px 24px; cursor: pointer; letter-spacing: 0.15em; transition: all 0.2s;
+  }
+  .reset-btn:hover { border-color: var(--text); color: var(--text); }
+
+  .meter { width: 100%; height: 4px; background: var(--border); margin-top: 8px; }
+  .meter-fill { height: 100%; transition: width 0.8s ease; }
+
+  @media (max-width: 600px) {
+    .score-row { grid-template-columns: 1fr 1fr; }
+    .persona-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="noise"></div>
+<div class="app">
+
+  <header>
+    <div>
+      <div class="logo">Neural Creative Lab</div>
+      <h1>CREATIVE<br><span>ANALYZER</span></h1>
+      <div class="badge">MVP v0.1 — powered by Claude AI</div>
+    </div>
+    <div style="text-align:right; padding-top: 8px;">
+      <div style="font-family:'Space Mono',monospace; font-size:10px; color:var(--muted); line-height:2">
+        Analiza neurobehawioralna<br>kreacji reklamowych<br>dla wybranych person
+      </div>
+    </div>
+  </header>
+
+  <div id="inputPanel">
+
+    <!-- STEP 1: FORMAT -->
+    <section>
+      <div class="section-label">01 / Typ kreacji</div>
+      <div class="format-grid">
+        <button class="format-btn active" onclick="setFormat(this,'video_hook')">🎬 Hook video</button>
+        <button class="format-btn" onclick="setFormat(this,'carousel')">🖼 Karuzela</button>
+        <button class="format-btn" onclick="setFormat(this,'static_ad')">📸 Statyczna reklama</button>
+        <button class="format-btn" onclick="setFormat(this,'copy')">✍️ Copy / caption</button>
+        <button class="format-btn" onclick="setFormat(this,'meta_ad')">🎯 Kreacja Meta (mix)</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: CONTENT -->
+    <section>
+      <div class="section-label">02 / Twoja kreacja</div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'text')">Tekst / Opis</div>
+        <div class="tab" onclick="switchTab(this,'image')">Obraz / Screenshot</div>
+      </div>
+
+      <div id="textInput">
+        <textarea id="creativeText" placeholder="Wklej tutaj:
+— treść hooka (pierwsze 3 sekundy videa)
+— copy do reklamy Meta
+— scenariusz karuzeli
+— opis kreatywny kreacji
+— cokolwiek co chcesz ocenić..."></textarea>
+      </div>
+
+      <div id="imageInput" style="display:none">
+        <div class="upload-zone" id="uploadZone">
+          <input type="file" id="fileInput" accept="image/*" onchange="handleFile(event)">
+          <div class="upload-icon">⬆</div>
+          <div class="upload-text">
+            <strong>Wrzuć obraz kreacji</strong>
+            screenshot, mockup, kadr videa, karuzela
+          </div>
+          <img id="previewImg" class="preview-img" style="display:none">
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: PERSONAS -->
+    <section>
+      <div class="section-label">03 / Persony odbiorców</div>
+      <div class="persona-grid" id="personaGrid">
+        <div class="persona-card selected" onclick="togglePersona(this,'gen_z_pl')">
+          <div class="persona-emoji">⚡</div>
+          <div class="persona-name">Gen Z Polska</div>
+          <div class="persona-desc">16–26 lat, TikTok native, trend-driven, autentyczność > perfection</div>
+        </div>
+        <div class="persona-card" onclick="togglePersona(this,'millenial_urban')">
+          <div class="persona-emoji">☕</div>
+          <div class="persona-name">Millennial Urban</div>
+          <div class="persona-desc">27–38 lat, wellness, jakość życia, sceptyczny na reklamy</div>
+        </div>
+        <div class="persona-card" onclick="togglePersona(this,'mama_30')">
+          <div class="persona-emoji">🌿</div>
+          <div class="persona-name">Mama 30+</div>
+          <div class="persona-desc">Rodzina, zdrowie, wartość za pieniądze, emocjonalne decyzje</div>
+        </div>
+        <div class="persona-card" onclick="togglePersona(this,'gym_bro')">
+          <div class="persona-emoji">💪</div>
+          <div class="persona-name">Gym / Fitness</div>
+          <div class="persona-desc">Wyniki, składy, social proof, ego-driven content</div>
+        </div>
+        <div class="persona-card" onclick="togglePersona(this,'startup_founder')">
+          <div class="persona-emoji">🚀</div>
+          <div class="persona-name">Startup / Biznes</div>
+          <div class="persona-desc">ROI-thinking, efektywność, brak czasu, status</div>
+        </div>
+        <div class="persona-card" onclick="togglePersona(this,'aesthetic_girl')">
+          <div class="persona-emoji">✨</div>
+          <div class="persona-name">Aesthetic / Lifestyle</div>
+          <div class="persona-desc">Instagram-polish, estetyka, aspirational, self-care</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: CONTEXT -->
+    <section>
+      <div class="section-label">04 / Kontekst (opcjonalnie)</div>
+      <textarea id="contextText" style="min-height:70px" placeholder="Np: to reklama automatu z matchą dla studentów we Wrocławiu, budżet 2000 zł/mc na Meta Ads, cel to app installs..."></textarea>
+    </section>
+
+    <button class="analyze-btn" id="analyzeBtn" onclick="runAnalysis()">
+      ⚡ ANALIZUJ KREACJĘ
+    </button>
+  </div>
+
+  <div class="loading" id="loadingPanel">
+    <div style="font-size:11px; letter-spacing:0.3em; color:var(--accent); margin-bottom:8px">NEURAL CREATIVE LAB</div>
+    <div id="loadingMsg">Analizuję kreację przez pryzmat person...</div>
+    <div class="loading-bar"></div>
+    <div style="font-size:11px; color:var(--muted); margin-top:8px">To może chwilę potrwać</div>
+  </div>
+
+  <div class="results" id="resultsPanel"></div>
+
+</div>
+
+<script>
+  let selectedFormat = 'video_hook';
+  let selectedPersonas = ['gen_z_pl'];
+  let uploadedImageBase64 = null;
+  let activeTab = 'text';
+
+  const personaLabels = {
+    gen_z_pl: '⚡ Gen Z Polska',
+    millenial_urban: '☕ Millennial Urban',
+    mama_30: '🌿 Mama 30+',
+    gym_bro: '💪 Gym / Fitness',
+    startup_founder: '🚀 Startup / Biznes',
+    aesthetic_girl: '✨ Aesthetic / Lifestyle'
+  };
+
+  const formatLabels = {
+    video_hook: 'Hook video / Reels',
+    carousel: 'Karuzela',
+    static_ad: 'Statyczna reklama',
+    copy: 'Copy / Caption',
+    meta_ad: 'Kreacja Meta (mix)'
+  };
+
+  function setFormat(el, fmt) {
+    document.querySelectorAll('.format-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    selectedFormat = fmt;
+  }
+
+  function switchTab(el, tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    activeTab = tab;
+    document.getElementById('textInput').style.display = tab === 'text' ? 'block' : 'none';
+    document.getElementById('imageInput').style.display = tab === 'image' ? 'block' : 'none';
+  }
+
+  function togglePersona(el, id) {
+    el.classList.toggle('selected');
+    if (el.classList.contains('selected')) {
+      if (!selectedPersonas.includes(id)) selectedPersonas.push(id);
+    } else {
+      selectedPersonas = selectedPersonas.filter(p => p !== id);
+    }
+  }
+
+  function handleFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      uploadedImageBase64 = e.target.result.split(',')[1];
+      document.getElementById('previewImg').src = e.target.result;
+      document.getElementById('previewImg').style.display = 'block';
+      document.getElementById('uploadZone').classList.add('has-content');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  const loadingMessages = [
+    'Analizuję kreację przez pryzmat person...',
+    'Oceniam siłę hooka i attention curve...',
+    'Badam emocjonalne triggery i pattern interrupt...',
+    'Sprawdzam scroll-stop potential...',
+    'Generuję szczegółową analizę...'
+  ];
+
+  async function runAnalysis() {
+    const creative = document.getElementById('creativeText').value.trim();
+    const context = document.getElementById('contextText').value.trim();
+
+    if (!creative && !uploadedImageBase64) {
+      alert('Wklej treść kreacji lub wrzuć obraz!');
+      return;
+    }
+    if (selectedPersonas.length === 0) {
+      alert('Wybierz przynajmniej jedną personę!');
+      return;
+    }
+
+    document.getElementById('inputPanel').style.display = 'none';
+    document.getElementById('loadingPanel').classList.add('visible');
+    document.getElementById('resultsPanel').classList.remove('visible');
+
+    // Animate loading messages
+    let msgIdx = 0;
+    const msgEl = document.getElementById('loadingMsg');
+    const msgInterval = setInterval(() => {
+      msgIdx = (msgIdx + 1) % loadingMessages.length;
+      msgEl.textContent = loadingMessages[msgIdx];
+    }, 1800);
+
+    const personaDescriptions = {
+      gen_z_pl: 'Gen Z Polska (16–26 lat): TikTok native, scrolluje szybko, ceni autentyczność nad perfekcję, anty-corporate, meme culture, FOMO-driven, short attention span, reaguje na pattern interrupt i humor',
+      millenial_urban: 'Millennial Urban (27–38 lat): świadomy konsument, wellness i jakość życia, sceptyczny na nachalny marketing, ceni storytelling i wartości marki, researche przed zakupem',
+      mama_30: 'Mama 30+ z dziećmi: priorytet rodzina i zdrowie, decyzje emocjonalne, szuka wartości za pieniądze, reaguje na social proof i bezpieczeństwo, czas jest premium',
+      gym_bro: 'Gym/Fitness enthusiast: wyniki > estetyka, sprawdza składy, reaguje na before/after, social proof, numbers i dane, ego-driven content, community belonging',
+      startup_founder: 'Startup Founder / Biznes (25–40): ROI-thinking, brak czasu, sceptyczny, reaguje na konkretne liczby i case studies, status i przynależność do elity, efektywność',
+      aesthetic_girl: 'Aesthetic/Lifestyle (18–32): Instagram-polish, aspirational living, self-care rituals, reaguje na piękne kadry, mood, vibe, GRWM format, product aesthetics'
+    };
+
+    const systemPrompt = `Jesteś ekspertem od neuromarketingu, psychologii konsumenta i analizy kreacji reklamowych. Specjalizujesz się w polskim rynku i rozumiesz każdą z person odbiorców dogłębnie.
+
+Twoim zadaniem jest ocena kreacji reklamowej i przewidywanie, jak zareagują na nią konkretne persony odbiorców.
+
+WAŻNE: Odpowiadaj TYLKO i WYŁĄCZNIE w formacie JSON. Żadnego tekstu przed ani po JSON. Żadnych backtick-ów. Czysty JSON.
+
+Format odpowiedzi:
+{
+  "overall_score": number (1-10),
+  "hook_score": number (1-10),
+  "emotional_score": number (1-10),
+  "verdict": "string - 2-3 zdania syntetycznego werdyktu po polsku",
+  "personas": [
+    {
+      "id": "persona_id",
+      "score": number (1-10),
+      "reaction": "string - jak zareaguje ta persona (2-3 zdania po polsku)",
+      "stop_scroll": number (1-10),
+      "emotional_trigger": "string - główny trigger emocjonalny",
+      "strengths": ["string", "string"],
+      "weaknesses": ["string", "string"],
+      "suggestion": "string - jedna konkretna zmiana która podniesie score dla tej persony"
+    }
+  ],
+  "top_suggestions": ["string", "string", "string"],
+  "best_persona": "persona_id",
+  "worst_persona": "persona_id"
+}`;
+
+    const selectedPersonaDescs = selectedPersonas.map(p => `${p}: ${personaDescriptions[p]}`).join('\n');
+
+    let userContent;
+    if (uploadedImageBase64 && activeTab === 'image') {
+      userContent = [
+        {
+          type: 'image',
+          source: { type: 'base64', media_type: 'image/jpeg', data: uploadedImageBase64 }
+        },
+        {
+          type: 'text',
+          text: `Oceń tę kreację reklamową.
+
+TYP KREACJI: ${formatLabels[selectedFormat]}
+${context ? `KONTEKST: ${context}` : ''}
+
+PERSONY DO OCENY:
+${selectedPersonaDescs}
+
+Oceń kreację i zwróć JSON z analizą dla każdej persony.`
+        }
+      ];
+    } else {
+      userContent = `Oceń tę kreację reklamową:
+
+KREACJA:
+"""
+${creative}
+"""
+
+TYP KREACJI: ${formatLabels[selectedFormat]}
+${context ? `KONTEKST: ${context}` : ''}
+
+PERSONY DO OCENY:
+${selectedPersonaDescs}
+
+Oceń kreację i zwróć JSON z analizą dla każdej persony.`;
+    }
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: userContent }]
+        })
+      });
+
+      const data = await response.json();
+      clearInterval(msgInterval);
+
+      const rawText = data.content.map(b => b.text || '').join('');
+      let result;
+      try {
+        result = JSON.parse(rawText.replace(/```json|```/g, '').trim());
+      } catch(e) {
+        // Try to extract JSON
+        const match = rawText.match(/\{[\s\S]*\}/);
+        if (match) result = JSON.parse(match[0]);
+        else throw new Error('Nie udało się przetworzyć odpowiedzi');
+      }
+
+      renderResults(result);
+
+    } catch(err) {
+      clearInterval(msgInterval);
+      document.getElementById('loadingPanel').classList.remove('visible');
+      document.getElementById('inputPanel').style.display = 'block';
+      alert('Błąd: ' + err.message);
+    }
+  }
+
+  function scoreColor(s) {
+    if (s >= 8) return 'var(--good)';
+    if (s >= 6) return 'var(--accent)';
+    if (s >= 4) return 'var(--accent2)';
+    return 'var(--danger)';
+  }
+
+  function renderResults(data) {
+    document.getElementById('loadingPanel').classList.remove('visible');
+
+    const resultsEl = document.getElementById('resultsPanel');
+
+    let personasHtml = '';
+    if (data.personas) {
+      data.personas.forEach(p => {
+        const name = personaLabels[p.id] || p.id;
+        const col = scoreColor(p.score);
+        const stopCol = scoreColor(p.stop_scroll);
+        const strengthTags = (p.strengths || []).map(s => `<span class="tag good">${s}</span>`).join('');
+        const weakTags = (p.weaknesses || []).map(s => `<span class="tag bad">${s}</span>`).join('');
+
+        personasHtml += `
+          <div class="persona-result">
+            <div class="persona-result-header">
+              <div>
+                <div style="font-size:13px; font-weight:700">${name}</div>
+                <div style="font-size:11px; color:var(--muted); font-family:'Space Mono',monospace; margin-top:2px">
+                  Scroll-stop: <span style="color:${stopCol}">${p.stop_scroll}/10</span>
+                  &nbsp;·&nbsp; Trigger: <span style="color:var(--accent2)">${p.emotional_trigger || '—'}</span>
+                </div>
+              </div>
+              <div class="persona-result-score" style="color:${col}">${p.score}/10</div>
+            </div>
+            <div style="padding: 0 0 0 3px">
+              <div class="analysis-block">
+                <div class="analysis-title">Reakcja persony</div>
+                <div class="analysis-text">${p.reaction || ''}</div>
+                <div class="tag-row">${strengthTags}${weakTags}</div>
+              </div>
+              ${p.suggestion ? `<div class="analysis-block" style="border-left:2px solid var(--accent2)">
+                <div class="analysis-title">💡 Sugestia dla tej persony</div>
+                <div class="analysis-text">${p.suggestion}</div>
+              </div>` : ''}
+            </div>
+          </div>`;
+      });
+    }
+
+    const topSuggestions = (data.top_suggestions || []).map((s,i) => 
+      `<div style="padding:12px 16px; border:1px solid var(--border); margin-bottom:6px; font-size:13px; line-height:1.6">
+        <span style="color:var(--accent); font-family:'Space Mono',monospace; font-size:11px; margin-right:10px">${i+1}.</span>${s}
+      </div>`
+    ).join('');
+
+    const overallColor = scoreColor(data.overall_score || 5);
+
+    resultsEl.innerHTML = `
+      <div class="section-label" style="margin-bottom:24px">Wyniki analizy</div>
+
+      <div class="score-row">
+        <div class="score-card">
+          <div class="score-num" style="color:${overallColor}">${data.overall_score || '–'}</div>
+          <div class="meter"><div class="meter-fill" style="width:${(data.overall_score||5)*10}%; background:${overallColor}"></div></div>
+          <div class="score-label" style="margin-top:8px">Overall Score</div>
+        </div>
+        <div class="score-card">
+          <div class="score-num" style="color:${scoreColor(data.hook_score||5)}">${data.hook_score || '–'}</div>
+          <div class="meter"><div class="meter-fill" style="width:${(data.hook_score||5)*10}%; background:${scoreColor(data.hook_score||5)}"></div></div>
+          <div class="score-label" style="margin-top:8px">Hook Score</div>
+        </div>
+        <div class="score-card">
+          <div class="score-num" style="color:${scoreColor(data.emotional_score||5)}">${data.emotional_score || '–'}</div>
+          <div class="meter"><div class="meter-fill" style="width:${(data.emotional_score||5)*10}%; background:${scoreColor(data.emotional_score||5)}"></div></div>
+          <div class="score-label" style="margin-top:8px">Emotional Score</div>
+        </div>
+      </div>
+
+      ${data.verdict ? `<div class="verdict-block">
+        <div class="verdict-title">⚡ WERDYKT</div>
+        <div class="verdict-text">${data.verdict}</div>
+      </div>` : ''}
+
+      <div class="section-label">Analiza per persona</div>
+      ${personasHtml}
+
+      ${topSuggestions ? `<div class="section-label" style="margin-top:24px">Top sugestie poprawy</div>${topSuggestions}` : ''}
+
+      <div style="display:flex; gap:12px; margin-top:32px; flex-wrap:wrap">
+        <button class="reset-btn" onclick="resetApp()">← Nowa analiza</button>
+        <button class="reset-btn" onclick="copyResults()" style="border-color:var(--accent); color:var(--accent)">⬆ Kopiuj wyniki</button>
+      </div>
+    `;
+
+    resultsEl.classList.add('visible');
+
+    // Animate meters
+    setTimeout(() => {
+      resultsEl.querySelectorAll('.meter-fill').forEach(el => {
+        const w = el.style.width;
+        el.style.width = '0';
+        setTimeout(() => el.style.width = w, 100);
+      });
+    }, 200);
+  }
+
+  function resetApp() {
+    document.getElementById('resultsPanel').classList.remove('visible');
+    document.getElementById('inputPanel').style.display = 'block';
+  }
+
+  function copyResults() {
+    const text = document.getElementById('resultsPanel').innerText;
+    navigator.clipboard.writeText(text).then(() => alert('Skopiowano do schowka!'));
+  }
+</script>
+</body>
+</html>
